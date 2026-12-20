@@ -58,9 +58,8 @@
 
     .grid-videos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .video-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
-    .thumb { position: relative; height: 118px; background: #0f172a; overflow: hidden; }
-    .thumb video { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
-    .thumb-overlay { position: inset; position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 8px; background: linear-gradient(180deg, rgba(9,13,22,0.45), rgba(9,13,22,0.75)); }
+    .thumb { position: relative; height: 118px; background: linear-gradient(155deg, #1d4ed8, #0f172a 65%, #14532d); overflow: hidden; }
+    .thumb-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 8px; background: linear-gradient(180deg, rgba(9,13,22,0.35), rgba(9,13,22,0.75)); }
     .pill-row { display: flex; justify-content: space-between; gap: 4px; }
     .pill { font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 999px; background: rgba(9, 13, 22, 0.78); color: #fff; }
     .video-body { padding: 10px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
@@ -70,7 +69,7 @@
     .progress-wrap { height: 8px; background: var(--card-2); border-radius: 999px; overflow: hidden; margin-top: 8px; }
     .progress-bar { height: 100%; background: linear-gradient(90deg, #2563eb, #22c55e); width: 0%; transition: width 0.25s; }
 
-    .player-video { width: 100%; max-height: 230px; border-radius: 12px; background: #000; margin: 8px 0 10px; display: block; }
+    .player-canvas { width: 100%; border-radius: 12px; background: #0b1220; margin: 8px 0 10px; display: block; }
 
     .history-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
     .history-item:last-child { border-bottom: none; }
@@ -242,8 +241,8 @@
   <div id="player-modal" class="modal-backdrop">
     <div class="modal">
       <h3 id="player-title" style="font-size:16px; margin-bottom:4px;">Lecture en cours</h3>
-      <p class="muted" id="player-status">Regardez la vidéo jusqu'à la fin pour encaisser 1 000 F CFA...</p>
-      <video id="player-video" class="player-video" playsinline muted controls></video>
+      <p class="muted" id="player-status">Patientez 10 secondes pour encaisser 1 000 F CFA...</p>
+      <canvas id="player-canvas" class="player-canvas" width="400" height="210"></canvas>
       <div class="progress-wrap" style="height:10px; margin:8px 0;">
         <div id="player-bar" class="progress-bar"></div>
       </div>
@@ -301,12 +300,12 @@
     ];
 
     const VIDEOS = [
-      { id: 1, title: "Orbite Zéro", tag: "4K", reward: 1000, duration: 10, src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4" },
-      { id: 2, title: "L'Héritage du Sud", tag: "NOUVEAU", reward: 1000, duration: 10, src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4" },
-      { id: 3, title: "Tech Afrique 2026", tag: "TOP", reward: 1000, duration: 10, src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4" },
-      { id: 4, title: "Rythmes de Cotonou", tag: "4K", reward: 1000, duration: 10, src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoy.mp4" },
-      { id: 5, title: "Savane Dorée", tag: "HD", reward: 1000, duration: 10, src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4" },
-      { id: 6, title: "Cinéma Express", tag: "NOUVEAU", reward: 1000, duration: 10, src: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4" }
+      { id: 1, title: "Orbite Zéro", tag: "HD", reward: 1000, duration: 10, c1: "#1d4ed8", c2: "#0f766e" },
+      { id: 2, title: "L'Héritage du Sud", tag: "NOUVEAU", reward: 1000, duration: 10, c1: "#b45309", c2: "#1e3a8a" },
+      { id: 3, title: "Tech Afrique 2026", tag: "TOP", reward: 1000, duration: 10, c1: "#0369a1", c2: "#15803d" },
+      { id: 4, title: "Rythmes de Cotonou", tag: "LIVE", reward: 1000, duration: 10, c1: "#7e22ce", c2: "#1d4ed8" },
+      { id: 5, title: "Savane Dorée", tag: "HD", reward: 1000, duration: 10, c1: "#c2410c", c2: "#14532d" },
+      { id: 6, title: "Cinéma Express", tag: "NOUVEAU", reward: 1000, duration: 10, c1: "#0f766e", c2: "#1e40af" }
     ];
 
     const ACTIVATION_FEE = 3500;
@@ -495,6 +494,44 @@
     }
 
     let timerInterval = null;
+    let animFrame = null;
+
+    function drawCanvasFrame(vid, left) {
+      const canvas = document.getElementById("player-canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const t = performance.now() * 0.003;
+      const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      grad.addColorStop(0, vid.c1);
+      grad.addColorStop(0.5, "#0f172a");
+      grad.addColorStop(1, vid.c2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = "rgba(255,255,255,0.28)";
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        for (let x = 0; x <= canvas.width; x += 16) {
+          const y = 105 + Math.sin(x * 0.025 + t + i) * (16 + i * 6);
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 20px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(vid.title, canvas.width / 2, 78);
+
+      ctx.fillStyle = "#fde68a";
+      ctx.font = "bold 14px system-ui, sans-serif";
+      ctx.fillText(`Lecture en cours — ${Math.max(left, 0)}s`, canvas.width / 2, 114);
+
+      ctx.fillStyle = "#86efac";
+      ctx.font = "bold 15px system-ui, sans-serif";
+      ctx.fillText(`Récompense : +${vid.reward} F CFA`, canvas.width / 2, 166);
+    }
 
     function startVideo(id) {
       const target = state.isDemo ? state.demo : getCurrentAccount();
@@ -505,18 +542,21 @@
       const vid = VIDEOS.find(v => v.id === id);
       if (!vid) return;
 
-      const videoEl = document.getElementById("player-video");
       let left = vid.duration;
       document.getElementById("player-title").textContent = vid.title;
       document.getElementById("player-timer").textContent = left + "s";
       document.getElementById("player-bar").style.width = "0%";
       document.getElementById("player-modal").classList.add("open");
 
-      videoEl.src = vid.src;
-      videoEl.currentTime = 0;
-      videoEl.play().catch(() => {});
-
       clearInterval(timerInterval);
+      cancelAnimationFrame(animFrame);
+
+      const loop = () => {
+        drawCanvasFrame(vid, left);
+        animFrame = requestAnimationFrame(loop);
+      };
+      loop();
+
       timerInterval = setInterval(() => {
         left -= 1;
         const pct = ((vid.duration - left) / vid.duration) * 100;
@@ -524,8 +564,7 @@
         document.getElementById("player-timer").textContent = Math.max(left, 0) + "s";
         if (left <= 0) {
           clearInterval(timerInterval);
-          videoEl.pause();
-          videoEl.removeAttribute("src");
+          cancelAnimationFrame(animFrame);
           target.balance += vid.reward;
           target.sessionGain += vid.reward;
           target.dailyCount += 1;
@@ -541,9 +580,7 @@
 
     function cancelVideo() {
       clearInterval(timerInterval);
-      const videoEl = document.getElementById("player-video");
-      videoEl.pause();
-      videoEl.removeAttribute("src");
+      cancelAnimationFrame(animFrame);
       document.getElementById("player-modal").classList.remove("open");
     }
 
@@ -603,8 +640,7 @@
       const locked = target && target.dailyCount >= DAILY_VIDEO_LIMIT;
       document.getElementById("video-list").innerHTML = VIDEOS.map(v => `
         <div class="video-card">
-          <div class="thumb">
-            <video src="${v.src}#t=1" preload="metadata" muted></video>
+          <div class="thumb" style="background:linear-gradient(155deg, ${v.c1}, #0f172a 65%, ${v.c2});">
             <div class="thumb-overlay">
               <div class="pill-row"><span class="pill">${v.tag}</span><span class="pill">${v.duration}s</span></div>
               <span class="pill" style="align-self:flex-start;">+1 000 F CFA</span>
