@@ -60,7 +60,7 @@
     .feedback.error { display: block; background: rgba(220, 38, 38, 0.16); border: 1px solid rgba(220, 38, 38, 0.5); color: #fca5a5; }
     .feedback.success { display: block; background: rgba(22, 163, 74, 0.16); border: 1px solid rgba(22, 163, 74, 0.5); color: #86efac; }
 
-    .pay-box { background: rgba(37, 99, 235, 0.12); border: 1px solid rgba(96, 165, 250, 0.4); border-radius: 14px; padding: 12px; margin-bottom: 10px; font-size: 13px; }
+    .pay-box { background: rgba(37, 99, 235, 0.12); border: 1px solid rgba(96, 165, 250, 0.4); border-radius: 14px; padding: 12px; margin-bottom: 10px; font-size: 13px; line-height: 1.5; }
     .pay-box strong { color: #93c5fd; }
 
     .grid-videos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -154,7 +154,7 @@
         <input id="reg-pass" type="password" placeholder="Créer un mot de passe" />
         <div class="card" style="background:rgba(234,88,12,0.12); border-color:rgba(234,88,12,0.4); margin-top:12px; padding:12px;">
           <p style="font-size:12px; color:#fdba74;">
-            Accès bloqué jusqu'au paiement de <strong>3 500 F CFA</strong>. Ensuite, chaque vidéo rapporte <strong>1 000 F CFA</strong> (max <strong>50 vidéos/jour</strong>).
+            Accès bloqué jusqu'au transfert de <strong>3 500 F CFA</strong> vers <strong>01 45 16 08 75</strong>. Ensuite, chaque vidéo rapporte <strong>1 000 F CFA</strong> (max <strong>50 vidéos/jour</strong>).
           </p>
         </div>
         <button type="submit" class="btn btn-green">Créer mon compte & payer 3 500 F CFA</button>
@@ -174,14 +174,12 @@
       <div id="activation-screen" class="card hidden">
         <h2 style="font-size:17px; margin-bottom:6px;">Site verrouillé — Paiement 3 500 F CFA</h2>
         <p class="muted" style="margin-bottom:10px;">
-          Vous n'avez pas encore accès au site. Payez via Sebpay puis saisissez votre référence de transaction.
+          Envoyez <strong>3 500 F CFA</strong> sur le numéro ci-dessous, puis saisissez votre référence de transaction pour débloquer le site.
         </p>
 
         <div class="pay-box" id="payment-instructions"></div>
 
-        <a id="payment-gateway-link" class="btn btn-orange" href="https://new.sebpay.bj/pay/frais-dinscription-google-tv-TyGN5J" target="_blank" rel="noopener noreferrer" onclick="markCheckoutOpened()">
-          Payer 3 500 F CFA sur Sebpay
-        </a>
+        <button type="button" class="btn btn-orange" onclick="copyPaymentNumber()">Copier le numéro 01 45 16 08 75</button>
 
         <label for="act-operator">Opérateur utilisé</label>
         <select id="act-operator"></select>
@@ -189,12 +187,12 @@
         <label for="act-phone">Numéro ayant effectué le paiement</label>
         <input id="act-phone" type="tel" />
 
-        <label for="act-ref">Référence / ID de transaction Sebpay (min. 6 caractères)</label>
-        <input id="act-ref" type="text" placeholder="Ex: SEB-98451200" />
+        <label for="act-ref">Référence / ID de transaction Mobile Money (min. 6 caractères)</label>
+        <input id="act-ref" type="text" placeholder="Ex: TXN-98451200" />
 
         <label class="checkbox-row">
           <input id="act-confirm-check" type="checkbox" />
-          <span>Je certifie avoir payé <strong>3 500 F CFA</strong> sur Sebpay et je sais qu'une fausse référence sera rejetée.</span>
+          <span>Je certifie avoir envoyé <strong>3 500 F CFA</strong> au <strong>01 45 16 08 75</strong> et je sais qu'une fausse référence sera rejetée.</span>
         </label>
 
         <button type="button" class="btn btn-green" onclick="confirmActivation()">Vérifier et débloquer l'accès</button>
@@ -306,8 +304,7 @@
     const PAYMENT_CONFIG = {
       amount: 3500,
       recipientName: "StreamTV Cash",
-      recipientPhone: "0166434549",
-      checkoutUrl: "https://new.sebpay.bj/pay/frais-dinscription-google-tv-TyGN5J"
+      recipientPhone: "01 45 16 08 75"
     };
 
     const COUNTRIES = [
@@ -365,10 +362,10 @@
     }
 
     let state = { accounts: [], currentEmail: null, isDemo: false, demo: createDefaultDemo() };
-    let checkoutOpened = false;
+    let paymentCopied = false;
 
     function loadState() {
-      const raw = safeStorage.get("streamtv_cash_v2");
+      const raw = safeStorage.get("streamtv_cash_v3");
       if (!raw) return;
       try {
         const parsed = JSON.parse(raw);
@@ -381,7 +378,7 @@
       } catch (_) {}
     }
 
-    function saveState() { safeStorage.set("streamtv_cash_v2", JSON.stringify(state)); }
+    function saveState() { safeStorage.set("streamtv_cash_v3", JSON.stringify(state)); }
     function getCurrentAccount() {
       if (!state.currentEmail) return null;
       return state.accounts.find(a => a.email.toLowerCase() === state.currentEmail.toLowerCase()) || null;
@@ -443,7 +440,7 @@
       });
       state.currentEmail = email;
       state.isDemo = false;
-      checkoutOpened = false;
+      paymentCopied = false;
       saveState();
       render();
     }
@@ -478,8 +475,13 @@
       switchAuthTab("login");
     }
 
-    function markCheckoutOpened() {
-      checkoutOpened = true;
+    function copyPaymentNumber() {
+      paymentCopied = true;
+      const rawPhone = PAYMENT_CONFIG.recipientPhone.replace(/\s+/g, "");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(rawPhone).catch(() => {});
+      }
+      showFeedback("auth-feedback", `Numéro ${PAYMENT_CONFIG.recipientPhone} copié. Envoyez 3 500 F CFA puis saisissez la référence.`, "success");
     }
 
     function confirmActivation() {
@@ -495,8 +497,8 @@
       if (!phone || phone.replace(/\D/g, "").length < 8) {
         return showFeedback("auth-feedback", "Saisissez un numéro de paiement valide.");
       }
-      if (!checkoutOpened) {
-        return showFeedback("auth-feedback", "Cliquez d'abord sur « Payer 3 500 F CFA sur Sebpay » pour lancer le paiement.");
+      if (!paymentCopied && !ref) {
+        return showFeedback("auth-feedback", "Copiez d'abord le numéro 01 45 16 08 75 pour effectuer le transfert.");
       }
       if (!/^[A-Z0-9_-]{6,30}$/.test(ref)) {
         return showFeedback("auth-feedback", "Saisissez une référence de transaction valide (6 à 30 caractères alphanumériques).");
@@ -508,7 +510,7 @@
       acc.activated = true;
       acc.paymentRef = ref;
       acc.history.unshift({
-        label: `Activation Sebpay ${op} (Réf: ${ref})`,
+        label: `Activation ${op} -> ${PAYMENT_CONFIG.recipientPhone} (Réf: ${ref})`,
         amount: -PAYMENT_CONFIG.amount,
         type: "debit",
         date: todayKey()
@@ -536,7 +538,7 @@
     function logoutUser() {
       state.currentEmail = null;
       state.isDemo = false;
-      checkoutOpened = false;
+      paymentCopied = false;
       saveState();
       render();
       switchAuthTab("login");
@@ -744,10 +746,9 @@
           document.getElementById("act-operator").innerHTML = c.ops.map(o => `<option value="${o}">${o}</option>`).join("");
           document.getElementById("act-phone").value = acc.phone;
           document.getElementById("act-ref").value = acc.paymentRef || "";
-          document.getElementById("payment-gateway-link").href = PAYMENT_CONFIG.checkoutUrl;
           document.getElementById("payment-instructions").innerHTML =
             `Montant : <strong>${formatCFA(PAYMENT_CONFIG.amount)}</strong><br>` +
-            `Bénéficiaire : <strong>${PAYMENT_CONFIG.recipientName}</strong> (${PAYMENT_CONFIG.recipientPhone})<br>` +
+            `Numéro à payer : <strong>${PAYMENT_CONFIG.recipientPhone}</strong> (${PAYMENT_CONFIG.recipientName})<br>` +
             `Compte à activer : <strong>${acc.email}</strong>`;
         } else {
           document.getElementById("auth-tabs").classList.remove("hidden");
