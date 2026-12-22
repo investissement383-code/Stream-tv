@@ -63,6 +63,8 @@
     .pay-box { background: rgba(37, 99, 235, 0.12); border: 1px solid rgba(96, 165, 250, 0.4); border-radius: 14px; padding: 12px; margin-bottom: 10px; font-size: 13px; line-height: 1.5; }
     .pay-box strong { color: #93c5fd; }
 
+    .lock-banner { background: rgba(220, 38, 38, 0.14); border: 1px solid rgba(220, 38, 38, 0.45); color: #fecaca; border-radius: 12px; padding: 10px 12px; font-size: 12px; margin-bottom: 10px; font-weight: 600; }
+
     .grid-videos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .video-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
     .thumb { position: relative; height: 118px; background: linear-gradient(155deg, #1d4ed8, #0f172a 65%, #14532d); overflow: hidden; }
@@ -118,7 +120,7 @@
 
       <form id="login-form" class="card" novalidate onsubmit="handleLogin(event)">
         <h2 style="font-size:17px; margin-bottom:4px;">Connexion</h2>
-        <p class="muted">Accédez à votre portefeuille et à vos vidéos à 1 000 F CFA.</p>
+        <p class="muted">Les comptes non activés (3 500 F CFA) restent bloqués.</p>
         <label for="login-id">Email ou Numéro Mobile Money</label>
         <input id="login-id" type="text" placeholder="ex: koffi@exemple.com ou 97000000" />
         <label for="login-pass">Mot de passe</label>
@@ -128,7 +130,7 @@
           <button type="button" class="link-btn" onclick="switchAuthTab('forgot')">Mot de passe oublié ?</button>
           <button type="button" class="link-btn" onclick="switchAuthTab('register')">Créer un compte</button>
         </div>
-        <button type="button" class="btn btn-accent" onclick="enterDemoMode()">Essayer le Mode Démo (Gratuit)</button>
+        <button type="button" class="btn btn-accent" onclick="enterDemoMode()">Aperçu Démo (sans retrait)</button>
       </form>
 
       <form id="register-form" class="card hidden" novalidate onsubmit="handleRegister(event)">
@@ -154,11 +156,10 @@
         <input id="reg-pass" type="password" placeholder="Créer un mot de passe" />
         <div class="card" style="background:rgba(234,88,12,0.12); border-color:rgba(234,88,12,0.4); margin-top:12px; padding:12px;">
           <p style="font-size:12px; color:#fdba74;">
-            Accès bloqué jusqu'au transfert de <strong>3 500 F CFA</strong> vers <strong>01 45 16 08 75</strong>. Ensuite, chaque vidéo rapporte <strong>1 000 F CFA</strong> (max <strong>50 vidéos/jour</strong>).
+            Accès strictement bloqué tant que les <strong>3 500 F CFA</strong> ne sont pas envoyés au <strong>01 45 16 08 75</strong> et validés par code d'activation.
           </p>
         </div>
-        <button type="submit" class="btn btn-green">Créer mon compte & payer 3 500 F CFA</button>
-        <button type="button" class="btn btn-accent" onclick="enterDemoMode()">Essayer le Mode Démo (Gratuit)</button>
+        <button type="submit" class="btn btn-green">Créer mon compte (verrouillé)</button>
       </form>
 
       <form id="forgot-form" class="card hidden" novalidate onsubmit="handleForgot(event)">
@@ -172,9 +173,10 @@
       </form>
 
       <div id="activation-screen" class="card hidden">
-        <h2 style="font-size:17px; margin-bottom:6px;">Site verrouillé — Paiement 3 500 F CFA</h2>
+        <div class="lock-banner">STATUT : COMPTE BLOQUÉ — PAIEMENT 3 500 F CFA REQUIS</div>
+        <h2 style="font-size:17px; margin-bottom:6px;">Déblocage du compte</h2>
         <p class="muted" style="margin-bottom:10px;">
-          Envoyez <strong>3 500 F CFA</strong> sur le numéro ci-dessous, puis saisissez votre référence de transaction pour débloquer le site.
+          Envoyez <strong>3 500 F CFA</strong> au numéro ci-dessous, puis saisissez votre référence de transaction et le <strong>code d'activation</strong>.
         </p>
 
         <div class="pay-box" id="payment-instructions"></div>
@@ -187,15 +189,18 @@
         <label for="act-phone">Numéro ayant effectué le paiement</label>
         <input id="act-phone" type="tel" />
 
-        <label for="act-ref">Référence / ID de transaction Mobile Money (min. 6 caractères)</label>
+        <label for="act-ref">Référence / ID de transaction Mobile Money</label>
         <input id="act-ref" type="text" placeholder="Ex: TXN-98451200" />
+
+        <label for="act-code">Code d'activation (fourni après paiement)</label>
+        <input id="act-code" type="text" placeholder="Ex: ACT-3500-OK" />
 
         <label class="checkbox-row">
           <input id="act-confirm-check" type="checkbox" />
-          <span>Je certifie avoir envoyé <strong>3 500 F CFA</strong> au <strong>01 45 16 08 75</strong> et je sais qu'une fausse référence sera rejetée.</span>
+          <span>Je certifie avoir payé <strong>3 500 F CFA</strong> au <strong>01 45 16 08 75</strong>.</span>
         </label>
 
-        <button type="button" class="btn btn-green" onclick="confirmActivation()">Vérifier et débloquer l'accès</button>
+        <button type="button" class="btn btn-green" onclick="confirmActivation()">Valider le paiement et ouvrir le site</button>
         <button type="button" class="btn btn-ghost" onclick="logoutUser()">Se déconnecter</button>
       </div>
     </section>
@@ -203,8 +208,8 @@
     <main id="main-screen" class="hidden">
       <div id="demo-banner" class="card hidden" style="background:rgba(234,88,12,0.14); border-color:rgba(234,88,12,0.45); padding:12px;">
         <div style="font-size:13px; font-weight:700; color:#fdba74;">Mode Démo actif (gains fictifs)</div>
-        <p class="muted" style="margin:4px 0 8px;">Vous pouvez tester les vidéos à 1 000 F CFA, mais les retraits sont désactivés.</p>
-        <button type="button" class="btn btn-orange" style="margin-top:0; padding:9px;" onclick="openAuthFromDemo()">Créer mon compte & Activer (3 500 F CFA)</button>
+        <p class="muted" style="margin:4px 0 8px;">Accès limité à l'aperçu : les retraits sont désactivés sans activation à 3 500 F CFA.</p>
+        <button type="button" class="btn btn-orange" style="margin-top:0; padding:9px;" onclick="openAuthFromDemo()">Activer mon compte (3 500 F CFA)</button>
       </div>
 
       <div class="card wallet">
@@ -293,10 +298,10 @@
     <div class="modal">
       <h3 style="font-size:16px; margin-bottom:6px; color:#fdba74;">Retrait impossible en Mode Démo</h3>
       <p class="muted" style="margin-bottom:12px;">
-        Les gains du Mode Démo sont fictifs. Inscrivez-vous et activez votre compte (3 500 F CFA) pour retirer vers votre numéro Mobile Money.
+        Activez votre compte (3 500 F CFA vers 01 45 16 08 75) pour débloquer les retraits Mobile Money.
       </p>
-      <button type="button" class="btn btn-green" onclick="openAuthFromDemo()">Créer mon compte & Activer (3 500 F CFA)</button>
-      <button type="button" class="btn btn-ghost" onclick="document.getElementById('demo-withdraw-modal').classList.remove('open')">Continuer la démo</button>
+      <button type="button" class="btn btn-green" onclick="openAuthFromDemo()">Activer mon compte (3 500 F CFA)</button>
+      <button type="button" class="btn btn-ghost" onclick="document.getElementById('demo-withdraw-modal').classList.remove('open')">Continuer l'aperçu</button>
     </div>
   </div>
 
@@ -304,7 +309,9 @@
     const PAYMENT_CONFIG = {
       amount: 3500,
       recipientName: "StreamTV Cash",
-      recipientPhone: "01 45 16 08 75"
+      recipientPhone: "01 45 16 08 75",
+      // Remplacez ces codes par vos vrais codes d'activation (ou vérifiez-les via un serveur)
+      validActivationCodes: ["ACT-3500-OK", "STREAM-3500"]
     };
 
     const COUNTRIES = [
@@ -355,17 +362,16 @@
 
     function createDefaultDemo() {
       return {
-        country: "Bénin", balance: 1000, sessionGain: 0,
+        country: "Bénin", balance: 0, sessionGain: 0,
         dailyDate: todayKey(), dailyCount: 0, hideBalance: false,
-        history: [{ label: "Bonus démo initial", amount: 1000, type: "credit", date: todayKey() }]
+        history: []
       };
     }
 
     let state = { accounts: [], currentEmail: null, isDemo: false, demo: createDefaultDemo() };
-    let paymentCopied = false;
 
     function loadState() {
-      const raw = safeStorage.get("streamtv_cash_v3");
+      const raw = safeStorage.get("streamtv_cash_v4");
       if (!raw) return;
       try {
         const parsed = JSON.parse(raw);
@@ -378,7 +384,7 @@
       } catch (_) {}
     }
 
-    function saveState() { safeStorage.set("streamtv_cash_v3", JSON.stringify(state)); }
+    function saveState() { safeStorage.set("streamtv_cash_v4", JSON.stringify(state)); }
     function getCurrentAccount() {
       if (!state.currentEmail) return null;
       return state.accounts.find(a => a.email.toLowerCase() === state.currentEmail.toLowerCase()) || null;
@@ -440,7 +446,6 @@
       });
       state.currentEmail = email;
       state.isDemo = false;
-      paymentCopied = false;
       saveState();
       render();
     }
@@ -476,12 +481,11 @@
     }
 
     function copyPaymentNumber() {
-      paymentCopied = true;
       const rawPhone = PAYMENT_CONFIG.recipientPhone.replace(/\s+/g, "");
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(rawPhone).catch(() => {});
       }
-      showFeedback("auth-feedback", `Numéro ${PAYMENT_CONFIG.recipientPhone} copié. Envoyez 3 500 F CFA puis saisissez la référence.`, "success");
+      showFeedback("auth-feedback", `Numéro ${PAYMENT_CONFIG.recipientPhone} copié. Envoyez 3 500 F CFA puis saisissez la référence et votre code.`, "success");
     }
 
     function confirmActivation() {
@@ -492,16 +496,17 @@
       const op = document.getElementById("act-operator").value;
       const phone = document.getElementById("act-phone").value.trim();
       const ref = document.getElementById("act-ref").value.trim().toUpperCase();
+      const code = document.getElementById("act-code").value.trim().toUpperCase();
       const checked = document.getElementById("act-confirm-check").checked;
 
       if (!phone || phone.replace(/\D/g, "").length < 8) {
         return showFeedback("auth-feedback", "Saisissez un numéro de paiement valide.");
       }
-      if (!paymentCopied && !ref) {
-        return showFeedback("auth-feedback", "Copiez d'abord le numéro 01 45 16 08 75 pour effectuer le transfert.");
-      }
       if (!/^[A-Z0-9_-]{6,30}$/.test(ref)) {
-        return showFeedback("auth-feedback", "Saisissez une référence de transaction valide (6 à 30 caractères alphanumériques).");
+        return showFeedback("auth-feedback", "Saisissez une référence de transaction valide.");
+      }
+      if (!PAYMENT_CONFIG.validActivationCodes.includes(code)) {
+        return showFeedback("auth-feedback", "Code d'activation invalide. Accès refusé tant que le paiement de 3 500 F CFA n'est pas vérifié.");
       }
       if (!checked) {
         return showFeedback("auth-feedback", "Cochez la case de certification du paiement avant de continuer.");
@@ -538,7 +543,6 @@
     function logoutUser() {
       state.currentEmail = null;
       state.isDemo = false;
-      paymentCopied = false;
       saveState();
       render();
       switchAuthTab("login");
@@ -749,7 +753,7 @@
           document.getElementById("payment-instructions").innerHTML =
             `Montant : <strong>${formatCFA(PAYMENT_CONFIG.amount)}</strong><br>` +
             `Numéro à payer : <strong>${PAYMENT_CONFIG.recipientPhone}</strong> (${PAYMENT_CONFIG.recipientName})<br>` +
-            `Compte à activer : <strong>${acc.email}</strong>`;
+            `Compte bloqué : <strong>${acc.email}</strong>`;
         } else {
           document.getElementById("auth-tabs").classList.remove("hidden");
           document.getElementById("activation-screen").classList.add("hidden");
@@ -761,7 +765,7 @@
       document.getElementById("main-screen").classList.remove("hidden");
       document.getElementById("bottom-nav").classList.add("show");
       document.getElementById("profile-info").textContent = isActiveDemo
-        ? "Compte : Mode Démo (non enregistré)"
+        ? "Compte : Aperçu Démo (non enregistré)"
         : `${acc.name} — ${acc.email} — ${acc.country} (${acc.phone}) — Réf: ${acc.paymentRef}`;
 
       renderWallet();
